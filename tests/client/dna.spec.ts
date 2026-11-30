@@ -230,6 +230,11 @@ describe('dnaDeltaMaximaOf', () => {
     })
     const requests = [reqAt(1), reqAt(3), reqAt(5), reqAt(6), reqAt(9)]
     assert.deepEqual(dnaDeltaMaximaOf(data, null, requests), reference(data, null, requests))
+    const refunded = timeline({
+      nodes: [nodeOf(1, 50)],
+      systems: [system({ seq: 1, tokens: 100 }), system({ seq: 3, tokens: -40 })],
+    })
+    assert.deepEqual(dnaDeltaMaximaOf(refunded, null, [reqAt(2), reqAt(4)]), reference(refunded, null, [reqAt(2), reqAt(4)]))
   })
 
   test('matches the band fold across header epochs with changing tool schemas', () => {
@@ -408,10 +413,10 @@ describe('createContextSettings defaults', () => {
       toolSort: 'count',
       fileSort: 'lines',
       insightsEntry: 'show',
-      durationCurve: 'show',
       overviewAutoSteps: '100',
       overviewRange: '30d',
       fleetTab: 'show',
+      balanceSource: 'account',
       promptPrefix: '',
       promptSuffix: '',
       writable: false,
@@ -548,10 +553,10 @@ describe('attach', () => {
         defaultToolSort: 'name',
         defaultFileSort: 'path',
         insightsEntry: 'hide',
-        defaultDurationCurve: 'hide',
         overviewAutoSteps: '300',
         defaultOverviewRange: '7d',
         fleetTab: 'hide',
+        balanceSource: 'api',
         promptPrefix: 'Be terse.',
         promptSuffix: 'Sign as Atlas.',
       },
@@ -567,10 +572,10 @@ describe('attach', () => {
       toolSort: 'name',
       fileSort: 'path',
       insightsEntry: 'hide',
-      durationCurve: 'hide',
       overviewAutoSteps: '300',
       overviewRange: '7d',
       fleetTab: 'hide',
+      balanceSource: 'api',
       promptPrefix: 'Be terse.',
       promptSuffix: 'Sign as Atlas.',
       writable: true,
@@ -590,6 +595,7 @@ describe('attach', () => {
     assert.equal(defaults.insightsEntry(), 'show')
     assert.equal(defaults.overviewAutoSteps(), '200')
     assert.equal(defaults.defaultOverviewRange(), '7d')
+    assert.equal(defaults.balanceSource(), 'account')
   })
 
   test('an unavailable snapshot keeps parsed preferences; any other status reads as loading', () => {
@@ -614,10 +620,10 @@ describe('attach', () => {
         toolSort: 'count',
         fileSort: 'lines',
         insightsEntry: 'show',
-        durationCurve: 'show',
         overviewAutoSteps: '100',
         overviewRange: '30d',
         fleetTab: 'show',
+        balanceSource: 'account',
         promptPrefix: '',
         promptSuffix: '',
         writable: false,
@@ -629,7 +635,7 @@ describe('attach', () => {
     const s = createContextSettings()
     s.attach(new TestSettingsScope({
       status: 'ready',
-      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, defaultDurationCurve: 'always', overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, promptPrefix: 9, promptSuffix: {} },
+      value: { defaultPlacement: 'window', defaultGranularity: 'bogus', defaultTimelineMode: 7, defaultDeltaBase: 'bogus', defaultToolSort: 'alpha', defaultFileSort: 'alpha', insightsEntry: 42, overviewAutoSteps: 200, defaultOverviewRange: 'week', fleetTab: 7, balanceSource: 'credit', promptPrefix: 9, promptSuffix: {} },
       writable: false,
     }))
     assert.equal(s.defaultPlacement(), 'all')
@@ -639,10 +645,10 @@ describe('attach', () => {
     assert.equal(s.defaultToolSort(), 'count')
     assert.equal(s.defaultFileSort(), 'lines')
     assert.equal(s.insightsEntry(), 'show')
-    assert.equal(s.defaultDurationCurve(), 'show')
     assert.equal(s.overviewAutoSteps(), '100')
     assert.equal(s.defaultOverviewRange(), '30d')
     assert.equal(s.fleetTab(), 'show')
+    assert.equal(s.balanceSource(), 'account', 'an unknown source degrades to the account arm')
     assert.equal(s.store.getSnapshot().promptPrefix, '', 'a non-string prompt value degrades to the empty default')
     assert.equal(s.store.getSnapshot().promptSuffix, '')
   })
@@ -651,7 +657,6 @@ describe('attach', () => {
     const cases: [SettingsField, string, unknown, string, () => string][] = [
       ['defaultPlacement', 'tab', 42, 'all', () => s.defaultPlacement()],
       ['insightsEntry', 'hide', 'visible', 'show', () => s.insightsEntry()],
-      ['defaultDurationCurve', 'hide', 'always', 'show', () => s.defaultDurationCurve()],
       ['overviewAutoSteps', '200', '50', '100', () => s.overviewAutoSteps()],
       ['defaultOverviewRange', '7d', 'quarter', '30d', () => s.defaultOverviewRange()],
       ['defaultOverviewRange', 'today', 'all', '30d', () => s.defaultOverviewRange()],
@@ -671,9 +676,9 @@ describe('attach', () => {
     s.set('defaultPlacement', 'tab')
     s.set('defaultToolSort', 'size')
     s.set('insightsEntry', 'hide')
-    s.set('defaultDurationCurve', 'hide')
     s.set('overviewAutoSteps', '100')
     s.set('defaultOverviewRange', 'today')
+    s.set('balanceSource', 'api')
     s.set('promptPrefix', 'drafted')
     s.attach(new TestSettingsScope({ status: 'ready', value: { defaultFileSort: 'latest' }, writable: false }))
     assert.equal(s.defaultPlacement(), 'tab', 'the in-session choice survives a section without the field')
@@ -682,9 +687,9 @@ describe('attach', () => {
     assert.equal(s.defaultToolSort(), 'size', 'the in-session tool sort survives a section without the field')
     assert.equal(s.defaultFileSort(), 'latest')
     assert.equal(s.insightsEntry(), 'hide', 'the in-session entry choice survives a section without the field')
-    assert.equal(s.defaultDurationCurve(), 'hide', 'the in-session curve choice survives a section without the field')
     assert.equal(s.overviewAutoSteps(), '100', 'the in-session auto-overview choice survives a section without the field')
     assert.equal(s.defaultOverviewRange(), 'today', 'the in-session overview range survives a section without the field')
+    assert.equal(s.balanceSource(), 'api', 'the in-session balance source survives a section without the field')
     assert.equal(s.store.getSnapshot().promptPrefix, 'drafted', 'the in-session prompt text survives a section without the field')
   })
 
@@ -758,10 +763,10 @@ describe('attach', () => {
       toolSort: 'count',
       fileSort: 'lines',
       insightsEntry: 'show',
-      durationCurve: 'show',
       overviewAutoSteps: '100',
       overviewRange: '30d',
       fleetTab: 'show',
+      balanceSource: 'account',
       promptPrefix: '',
       promptSuffix: '',
       writable: true,

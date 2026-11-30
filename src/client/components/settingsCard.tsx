@@ -217,8 +217,6 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
           ]}
           onPick={(id) => { set?.('defaultTimelineMode', id) }}
         />
-        <ShowHideRow t={t} label={t('settings.durationCurve')} value={state.durationCurve} disabled={disabled}
-          onPick={(id) => { set?.('defaultDurationCurve', id) }} />
         <PrefRow
           label={t('settings.overviewAuto')}
           value={state.overviewAutoSteps}
@@ -264,6 +262,16 @@ function PreferenceRows(props: { t: Translate; state: SettingsState; set?: Setti
             { id: 'name', label: t('files.sort.name') },
           ]}
           onPick={(id) => { set?.('defaultFileSort', id) }}
+        />
+        <PrefRow
+          label={t('settings.balanceSource')}
+          value={state.balanceSource}
+          disabled={disabled}
+          options={[
+            { id: 'account', label: t('balance.account') },
+            { id: 'api', label: t('balance.api') },
+          ]}
+          onPick={(id) => { set?.('balanceSource', id) }}
         />
       </Group>
       <Group title={t('settings.group.prompt')}>

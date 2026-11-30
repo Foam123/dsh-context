@@ -172,8 +172,6 @@ export type DefaultPlacement = 'all' | 'tab' | 'sidebar' | 'hide'
 
 export type InsightsEntry = 'show' | 'hide'
 
-export type DefaultDurationCurve = 'show' | 'hide'
-
 export type OverviewAutoSteps = 'off' | '100' | '200' | '300'
 
 export type DefaultOverviewRange = 'today' | '7d' | '30d'
@@ -188,10 +186,10 @@ export interface PluginSettings {
   defaultToolSort: DefaultToolSort
   defaultFileSort: DefaultFileSort
   insightsEntry: InsightsEntry
-  defaultDurationCurve: DefaultDurationCurve
   overviewAutoSteps: OverviewAutoSteps
   defaultOverviewRange: DefaultOverviewRange
   fleetTab: FleetTab
+  balanceSource: BalanceSource
   promptPrefix: string
   promptSuffix: string
 }
@@ -476,6 +474,7 @@ export interface RequestRecord extends SlimRequestRecord {
   skill?: number
   cacheRead?: number
   output?: number
+  tps?: number
   stepCount?: number
   net?: number
 }
@@ -542,6 +541,13 @@ export interface PlatformBalanceEntry {
 export interface PlatformBalance {
   isAvailable: boolean
   balances: PlatformBalanceEntry[]
+}
+
+export type BalanceSource = 'account' | 'api'
+
+export interface PlatformBalances {
+  account: PlatformBalance | null
+  api: PlatformBalance | null
 }
 
 export interface BackfillSessionIssue {

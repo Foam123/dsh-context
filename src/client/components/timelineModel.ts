@@ -1,5 +1,7 @@
 import type { Category, ContextEventRecord, RequestRecord } from '../../shared/types'
 import { CATS } from '../categories'
+import { cachePercentText } from '../format'
+import type { TimelineMetric } from '../timelineMetric'
 import type { ViewKit } from '../viewkit'
 
 export function aggregateByTurn(requests: RequestRecord[]): RequestRecord[] {
@@ -67,7 +69,7 @@ function focusOf(req: RequestRecord, cat: string): RequestRecord {
 }
 
 function deltaOf(req: RequestRecord, prev: RequestRecord | null): RequestRecord {
-  const { prompt: _prompt, output: _output, ...out } = req
+  const { prompt: _prompt, output: _output, tps: _tps, ...out } = req
   let churn = 0
   let net = 0
   for (const c of CATS) {
@@ -79,6 +81,10 @@ function deltaOf(req: RequestRecord, prev: RequestRecord | null): RequestRecord 
   out.total = churn
   out.net = net
   return out
+}
+
+export function riseKeyOf(granularity: 'step' | 'turn', mode: 'total' | 'delta', focus: string | null): string {
+  return `${granularity}:${mode}:${focus ?? ''}`
 }
 
 export function preprocessTimeline(
@@ -116,8 +122,9 @@ export function timelineTipRows(
     stepsOf: (turn: number | undefined) => number
     delta: boolean
     focus: string | null
-    durationOn: boolean
-    metric?: string
+    curve: TimelineMetric
+    curveValue: number | null
+    mainRow?: string
   },
   req: RequestRecord,
 ): string[] {
@@ -126,7 +133,7 @@ export function timelineTipRows(
   const head = opts.granularity === 'turn'
     ? (n > 1 ? t('tip.turn', { t: req.turn ?? 0, n }) : t('tip.turn1', { t: req.turn ?? 0 }))
     : t('tip.step', { t: req.turn ?? 0, s: req.step ?? 0, n: opts.stepsOf(req.turn) })
-  let metric = opts.metric
+  let metric = opts.mainRow
   if (metric === undefined) {
     if (opts.delta) {
       /* v8 ignore next 1 */
@@ -138,6 +145,13 @@ export function timelineTipRows(
     }
   }
   const rows = [head, metric]
-  if (opts.durationOn && req.activeMs !== undefined) rows.push(t('tip.duration', { n: fmtDuration(req.activeMs) }))
+  const value = opts.curveValue
+  if (value !== null) {
+    rows.push(opts.curve === 'duration'
+      ? t('tip.duration', { n: fmtDuration(value) })
+      : opts.curve === 'tps'
+        ? t('detail.tps', { n: value.toFixed(1) })
+        : t('detail.cache', { n: cachePercentText(value) }))
+  }
   return rows
 }

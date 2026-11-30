@@ -5,7 +5,7 @@ import type { FileActivity, FileEntry, FileOp, FileOpKind } from '../fileActivit
 import type { ContextSettings, DefaultFileSort } from '../settings'
 import type { DetailState } from '../timelineSource'
 import type { ViewKit } from '../viewkit'
-import { IconFolderOpen } from '../primitives'
+import { IconWorkspaceTree } from '../primitives'
 import { ClearableInput } from './clearableInput'
 import { makeDetailNote } from './detailNote'
 import { LoadingLane } from './skeleton'
@@ -177,7 +177,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
       <div className="lc-card lc-fa-card lc-col flex-1 min-w-[min(360px,100%)]">
         <div className="lc-card-title">
           <span className="lc-card-title-text">
-            <IconFolderOpen size={14} />
+            <IconWorkspaceTree size={14} />
             {t('files.title')}
           </span>
           <span className="lc-fa-meta">
@@ -243,7 +243,7 @@ export function makeFileCard(kit: ViewKit, settings: ContextSettings): Component
               {shown.slice(scope.from, scope.to + 1).map((e, i) => {
                 const index = scope.from + i
                 const open = openPath === e.path
-                const alt = index % 2 === 1
+                const alt = index % 2 === 0
                 const display = displayOf(e)
                 const windows = e.pattern !== true && displayStyleOf(e.path, workspace) === 'windows'
                 const { directory: dir, name: base } = windows || !display.includes('\\')

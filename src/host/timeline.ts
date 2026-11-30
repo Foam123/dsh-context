@@ -52,6 +52,7 @@ const requestRecordSchema = z.object({
   skill: z.number().int().nonnegative().optional(),
   cacheRead: z.number().int().nonnegative().optional(),
   output: z.number().int().nonnegative().optional(),
+  tps: z.number().nonnegative().optional(),
   activeMs: z.number().nonnegative().optional(),
   stepCount: z.number().int().positive().optional(),
 }).strict()
@@ -386,7 +387,7 @@ const timelineStateSchema = z.object({
   commandCallsOverflow: z.boolean().optional(),
 }) as unknown as z.ZodType<TimelineState>
 
-export const TIMELINE_STATE_VERSION = 47
+export const TIMELINE_STATE_VERSION = 48
 
 export function createContextTimelineDefinition(
   config: Config,
