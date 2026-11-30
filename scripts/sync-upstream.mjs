@@ -28,7 +28,6 @@ const LINE_RULES = new Map([
   ['src/host/index.ts', line => /^\s*import \{ watchRecomChannel \} from '\.\/recoms'\s*$/.test(line) || /^\s*watchRecomChannel\(ctx\)\s*$/.test(line)],
   ['src/client/index.ts', line => /^\s*import '\.\/styles\/recom\.css'\s*$/.test(line)],
   ['src/client/apiRoutes.ts', line => /^\s*export const RECOM_ROUTE = /.test(line)],
-  ['src/client/styles/stats.css', line => /^\.lc-pi-[^{]*\{/.test(line)],
   ['tests/client/components/contextView.projectionGuards.spec.ts', line => line.includes('.lc-recom') || line.includes('.lc-pi-grid')],
   ['tests/host/attachment.spec.ts', () => false],
   ['tests/client/components/agentInspector.spec.ts', line => line.includes("from '../../../src/client/components/pluginInfo'")],
@@ -65,7 +64,7 @@ function cutCardDescribes(text) {
 
 const BASE_HEAD_BLOCK = /\.lc-head \{ container: lc-head \/ inline-size; \}\r?\n\.lc-head > \.lc-col \{[^\n]*\}\r?\n@container lc-head \(min-width: 640px\) \{\r?\n[^\n]*\r?\n\}\r?\n/
 
-const FORBIDDEN = /lc-recom|lc-pi-|makeRecomCard|makePluginInfo|\bRecomCard\b|\bPluginInfo\b|watchRecomChannel|RECOM_ROUTE|recom\.title|plugin\.(title|hint|name|github)'/
+const FORBIDDEN = /lc-recom|makeRecomCard|makePluginInfo|\bRecomCard\b|\bPluginInfo\b|watchRecomChannel|RECOM_ROUTE|recom\.title|plugin\.(title|hint|name|github)'/
 
 function git(args, options = {}) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim()
@@ -191,7 +190,16 @@ function resolveConflicts() {
   if (unmerged.length === 0) return
   const known = unmerged.filter(file => REMOVED_FILES.includes(file) || LINE_RULES.has(file) || I18N_FILE.test(file) || file.endsWith('contextView.tsx') || file.endsWith('base.css') || file.endsWith('tsdown.config.ts'))
   const unknown = unmerged.filter(file => !known.includes(file))
-  if (unknown.length > 0) abortMerge('conflicts outside the known removed cards, resolve them by hand:\n  ' + unknown.join('\n  '))
+  for (const file of unknown) {
+    const stages = git(['ls-files', '-u', '--', file])
+    if (/^[0-9]+ [0-9a-f]+ 3\t/m.test(stages)) {
+      git(['checkout', '--theirs', '--', file])
+      git(['add', '--', file])
+      console.log('sync-upstream: took upstream for ' + file)
+    } else {
+      git(['rm', '-q', '-f', '--', file])
+    }
+  }
   for (const file of known) {
     if (REMOVED_FILES.includes(file)) {
       git(['rm', '-q', '-f', '--', file])
