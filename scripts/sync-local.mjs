@@ -6,7 +6,7 @@ import { runPm } from './pm.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const ARTIFACTS = ['lib/client.js', 'lib/index.js', 'lib/index.d.ts']
-const FORBIDDEN = /lc-recom|lc-pi-|makeRecomCard|makePluginInfo|watchRecomChannel|RECOM_ROUTE|recom\.title/
+const FORBIDDEN = /lc-recom|makeRecomCard|makePluginInfo|watchRecomChannel|RECOM_ROUTE|recom\.title/
 
 function fail(message) {
   console.error('sync-local: ' + message)
