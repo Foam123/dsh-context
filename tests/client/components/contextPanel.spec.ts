@@ -401,7 +401,7 @@ describe('ContextSection', () => {
     await noSteps.unmount()
   })
 
-  test('degrades the window, missing counters, and an absent Session to honest placeholders', async () => {
+  test('degrades the window and missing counters to zero, and an absent Session to an honest placeholder', async () => {
     const zero: ContextTimeline['current'] = { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 }
     const Section = section()
     const m = await mount(h(Section, {
@@ -417,8 +417,8 @@ describe('ContextSection', () => {
     await flush()
     assert.equal(text(query(m.container, '.lc-psec-figure')), '0 tokens (estimated)')
     assert.equal(queryAll(m.container, '.lc-psec-pct').length, 0)
-    assert.equal(text(query(m.container, '.lc-psec-stat')), '— Tools')
-    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['— Tools', '— Commands', '— Skills', '— Subagents'])
+    assert.equal(text(query(m.container, '.lc-psec-stat')), '0 Tools')
+    assert.deepEqual(queryAll(m.container, '.lc-psec-stat').map(text), ['0 Tools', '0 Commands', '0 Skills', '— Subagents'])
     assert.equal(queryAll(m.container, '.lc-psec-col').length, 0)
     await click(query(m.container, '.lc-psec-current'))
     await click(query(m.container, '.lc-psec-view'))
@@ -509,7 +509,7 @@ describe('ContextSection', () => {
     await click(foldOf(m.container))
     assert.equal(foldedOf(m.container), true, 'the stylesheet hides the bar, the composition row, and the chart from this modifier')
     assert.equal(queryAll(m.container, '.lc-psec-current').length, 1, 'the headline stays')
-    assert.equal(queryAll(m.container, '.lc-psec-stat').length, 4, 'the stats stay')
+    assert.equal(queryAll(m.container, '.lc-psec-stat').length, 4, 'the buttons stay mounted; only the stylesheet folds their text away')
     assert.equal(foldOf(m.container).getAttribute('aria-expanded'), 'false')
     assert.equal(foldOf(m.container).getAttribute('title'), 'Expand')
     await m.unmount()
@@ -541,14 +541,25 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
-  test('the folded modifier keeps only the headline and the stats row', () => {
+  test('the folded modifier keeps the headline and the bare stats row that holds the fold arrow', () => {
     const css = readFileSync(join(process.cwd(), 'src/client/styles/contextPanel.css'), 'utf8')
     const match = css.match(/\.lc-psec-folded > :not\(([^)]*)\)\s*\{\s*display: none;/)
     assert.ok(match, 'the folded rule must keep its selector shape')
     assert.deepEqual(
       match[1].split(',').map(selector => selector.trim()).sort(),
       ['.lc-psec-current', '.lc-psec-foot'].sort(),
-      'a folded section keeps its headline and the stats row that holds the fold arrow',
+      'a folded section keeps its headline and the row that holds the fold arrow',
     )
+    assert.match(css, /\.lc-psec-folded \.lc-psec-unit\s*\{\s*display: none;/, 'a folded section shows no stat text')
+    assert.match(css, /\.lc-psec-folded \.lc-psec-foot\s*\{[^}]*min-height:/, 'the bare row keeps the arrow’s lane open')
+  })
+
+  test('the stats row keeps its separators at every width and anchors the fold arrow outside the flow', () => {
+    const css = readFileSync(join(process.cwd(), 'src/client/styles/contextPanel.css'), 'utf8')
+    const sepRules = [...css.matchAll(/\.lc-psec-sep[^{]*\{([^}]*)\}/g)].map(match => match[1])
+    assert.ok(sepRules.length > 0, 'the separators keep a rule of their own')
+    for (const body of sepRules) assert.doesNotMatch(body, /display\s*:/, 'no pane width may hide a separator')
+    assert.match(css, /\.lc-psec-foot\s*\{[^}]*position:\s*relative/, 'the row is the arrow’s containing block')
+    assert.match(css, /\.lc-psec-fold\s*\{[^}]*position:\s*absolute/, 'the arrow never takes a line of its own')
   })
 })
