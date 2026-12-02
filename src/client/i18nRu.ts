@@ -119,6 +119,7 @@ export const DICT_RU = {
   'placement.hide': 'Скрыть',
   'settings.insightsEntry': 'Обзор контекста',
   'settings.fleetTab': 'Вкладка флота',
+  'settings.sessionPanelCard': 'Панель сеанса · Карточка контекста',
   'showHide.show': 'Показать',
   'showHide.hide': 'Скрыть',
   'settings.gran': 'Хронология · Гранулярность',
