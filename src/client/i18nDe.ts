@@ -196,6 +196,8 @@ export const DICT_DE = {
   'brief.turn': 'Benutzer',
   'brief.input': 'Eingang',
   'brief.reply': 'Antwort',
+  'brief.think': 'Schlussfolgern',
+  'brief.call': 'Aufrufe',
   'brief.more': '+{n}',
   'brief.noInputs': '(nichts Neues)',
   'brief.locate': 'Im Kontextbrowser aufdecken',
